@@ -16,7 +16,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0' # عدّله لو بتستخدم إصدار أحدث
+          flutter-version: '3.27.4'
           channel: 'stable'
 
       - run: flutter pub get
