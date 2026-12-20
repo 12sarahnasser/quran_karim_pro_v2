@@ -1,0 +1,47 @@
+name: quran_karim_pro
+description: تطبيق القرآن الكريم المتكامل (مصحف، ورد يومي، تلاوات، أذكار، مواقيت، أذان، قبلة، هجري).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # إدارة الحالة والتخزين المحلي
+  flutter_riverpod: ^2.5.1
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  http: ^1.2.0
+  share_plus: ^13.3.1
+  # الشبكة وبيانات القرآن
+  dio: ^5.7.0
+
+  # الصوت والتلاوات
+  just_audio: ^0.9.40
+
+  # الموقع، القبلة، والتقويم الهجري
+  geolocator: ^14.0.0
+  hijri: ^3.0.0
+  shared_preferences: ^2.5.6
+  android_intent_plus: ^6.1.0
+  device_info_plus: ^13.3.0
+
+  # مواقيت الصلاة + الإشعارات والأذان
+  adhan: ^2.0.0+1
+  flutter_local_notifications: ^17.2.3
+  timezone: ^0.9.4
+
+  # تنسيق الوقت واللغة
+  intl: ^0.19.0
+$:
+  dependencies:
+    hive:
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
