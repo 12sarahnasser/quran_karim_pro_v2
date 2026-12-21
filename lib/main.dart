@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:quran_karim_pro/features/hadith/hadith_library_screen.dart';
 import 'package:quran_karim_pro/features/prayer/prayer_qibla_hijri_screen.dart';
 import 'package:quran_karim_pro/features/quran/quran_juz_screen.dart';
+import 'package:quran_karim_pro/screens/hajj_umrah_guide_screen.dart';
 import 'package:quran_karim_pro/services/notification_service.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
@@ -70,14 +71,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 1;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      requestExactAlarmPermissionOnce();
-    });
-  }
-
   void _openMushafAtPage(int page) {
     final safePage = page < 1 ? 1 : page;
     final box = Hive.box('wird_box');
@@ -97,6 +90,7 @@ class _HomeShellState extends State<HomeShell> {
       const PrayerQiblaHijriScreen(),
       const HadithLibraryScreen(),
       const QuranRecitationsScreen(),
+      const HajjUmrahGuideScreen(),
     ];
 
     return Directionality(
@@ -108,6 +102,7 @@ class _HomeShellState extends State<HomeShell> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentIndex,
+          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
           onDestinationSelected: (index) => setState(() => _currentIndex = index),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.menu_book), label: 'المصحف'),
@@ -116,6 +111,11 @@ class _HomeShellState extends State<HomeShell> {
             NavigationDestination(icon: Icon(Icons.mosque), label: 'الصلاة'),
             NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'أحاديث'),
             NavigationDestination(icon: Icon(Icons.headphones), label: 'التلاوات'),
+            NavigationDestination(
+              icon: Icon(Icons.account_balance),
+              selectedIcon: Icon(Icons.account_balance),
+              label: 'الحج والعمرة',
+            ),
           ],
         ),
       ),

@@ -36,6 +36,9 @@ dependencies:
   # تنسيق الوقت واللغة
   intl: ^0.19.0
 $:
+  flutter:
+    assets:
+      - assets/data/hajj_umrah_guide.json
   dependencies:
     hive:
 dev_dependencies:
