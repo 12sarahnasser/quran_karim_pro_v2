@@ -5,6 +5,7 @@ import 'package:quran_karim_pro/features/hadith/hadith_library_screen.dart';
 import 'package:quran_karim_pro/features/prayer/prayer_qibla_hijri_screen.dart';
 import 'package:quran_karim_pro/features/quran/quran_juz_screen.dart';
 import 'package:quran_karim_pro/screens/hajj_umrah_guide_screen.dart';
+import 'package:quran_karim_pro/services/adhan_notification_service.dart';
 import 'package:quran_karim_pro/services/notification_service.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
@@ -22,6 +23,9 @@ Future<void> main() async {
   await Hive.openBox('settings_box');
 
   tz.initializeTimeZones();
+
+  // تهيئة خدمة الأذان والقناة الصوتية قبل تشغيل التطبيق
+  await AdhanNotificationService.init();
 
   runApp(const ProviderScope(child: QuranKarimApp()));
 }
