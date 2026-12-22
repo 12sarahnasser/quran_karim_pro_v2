@@ -10,7 +10,7 @@ class AdhanNotificationService {
 
   static const String _channelId = 'adhan_channel_v2';
   static const String _channelName = 'تنبيهات الأذان';
-  static const String _soundName = 'adhan_madinah'; // android/app/src/main/res/raw/adhan_madinah.mp3
+  static const String _soundName = 'adhan_madinah';
 
   static Future<void> init() async {
     tz.initializeTimeZones();
