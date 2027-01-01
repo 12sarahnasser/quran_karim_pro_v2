@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:quran_karim_pro/kids/kids_wudu_prayer_screen.dart';
-import 'adhan_notification_service.dart';
+import 'package:quran_karim_pro/services/adhan_notification_service.dart';
 
 class PrayerQiblaHijriScreen extends StatefulWidget {
   const PrayerQiblaHijriScreen({super.key});
@@ -72,6 +72,7 @@ class _PrayerQiblaHijriScreenState extends State<PrayerQiblaHijriScreen> {
   String _locationName = 'الجيزة / القاهرة';
   String _locationStatus = 'جاري تحديد الموقع...';
   bool _loadingLocation = false;
+  bool _testingAdhan = false;
 
   int _dayOffset = 0; // تنقل < و > بين الأيام
   int _hijriOffsetDays = 0; // هامش الرؤية المحفوظ في Hive
@@ -136,6 +137,25 @@ class _PrayerQiblaHijriScreenState extends State<PrayerQiblaHijriScreen> {
       prayers: todayPrayers,
       alerts: _prayerAlerts,
     );
+  }
+
+  Future<void> _testAdhanNow() async {
+    if (_testingAdhan) return;
+    setState(() => _testingAdhan = true);
+    try {
+      await AdhanNotificationService.instance.showAdhanNow(
+        id: 999,
+        prayerName: 'تجريبي',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إرسال إشعار الأذان التجريبي')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _testingAdhan = false);
+      }
+    }
   }
 
   Future<void> _fetchLocation() async {
@@ -470,6 +490,20 @@ class _PrayerQiblaHijriScreenState extends State<PrayerQiblaHijriScreen> {
                       tooltip: 'القبلة',
                     ),
                     IconButton(
+                      onPressed: _testingAdhan ? null : _testAdhanNow,
+                      icon: _testingAdhan
+                          ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: _gold,
+                        ),
+                      )
+                          : const Icon(Icons.volume_up, color: _gold),
+                      tooltip: 'اختبار الأذان الآن',
+                    ),
+                    IconButton(
                       onPressed: () {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
@@ -624,9 +658,8 @@ class _PrayerQiblaHijriScreenState extends State<PrayerQiblaHijriScreen> {
                         style: TextStyle(
                           color: isNext ? _navy : Colors.black87,
                           fontSize: 18,
-                          fontWeight: isNext
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                          fontWeight:
+                          isNext ? FontWeight.bold : FontWeight.normal,
                         ),
                       ),
                       const Spacer(),
@@ -635,9 +668,8 @@ class _PrayerQiblaHijriScreenState extends State<PrayerQiblaHijriScreen> {
                         style: TextStyle(
                           color: isNext ? _navy : Colors.black87,
                           fontSize: 19,
-                          fontWeight: isNext
-                              ? FontWeight.bold
-                              : FontWeight.w500,
+                          fontWeight:
+                          isNext ? FontWeight.bold : FontWeight.w500,
                         ),
                       ),
                     ],

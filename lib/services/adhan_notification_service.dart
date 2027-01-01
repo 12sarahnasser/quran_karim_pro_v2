@@ -9,7 +9,7 @@ class AdhanNotificationService {
   static final AdhanNotificationService instance = AdhanNotificationService._();
 
   // غيّري الرقم (v3, v4...) كل ما تغيّري ملف الصوت عشان أندرويد يحدّث القناة
-  static const String _channelId = 'adhan_channel_v2';
+  static const String _channelId = 'adhan_channel_v3';
   static const String _channelName = 'إشعارات الأذان';
   static const String _channelDescription = 'تنبيهات مواقيت الصلاة والأذان';
   static const String _androidSoundName = 'adhan_mishary';
@@ -30,8 +30,8 @@ class AdhanNotificationService {
     if (fallbackTimeZone != null) {
       try {
         tz.setLocalLocation(tz.getLocation(fallbackTimeZone));
-      } catch (_) {
-        // يترك الافتراضي لو تعذر تحميل المنطقة
+      } catch (e) {
+        debugPrint('Adhan TZ fallback error: $e');
       }
     }
 
@@ -79,23 +79,34 @@ class AdhanNotificationService {
     await androidPlugin?.createNotificationChannel(channel);
   }
 
-  Future<void> requestPermissions() async {
-    if (kIsWeb) return;
+  Future<bool> requestPermissions() async {
+    if (kIsWeb) return true;
 
     if (Platform.isAndroid) {
       final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-      await androidPlugin?.requestNotificationsPermission();
-      await androidPlugin?.requestExactAlarmsPermission();
+
+      final notifGranted =
+          await androidPlugin?.requestNotificationsPermission() ?? false;
+      final exactGranted =
+          await androidPlugin?.requestExactAlarmsPermission() ?? false;
+
+      debugPrint(
+        'Adhan permissions -> notifications: $notifGranted, exactAlarms: $exactGranted',
+      );
+      return notifGranted;
     } else if (Platform.isIOS) {
       final iosPlugin = _plugin.resolvePlatformSpecificImplementation<
           IOSFlutterLocalNotificationsPlugin>();
-      await iosPlugin?.requestPermissions(
+      final granted = await iosPlugin?.requestPermissions(
         alert: true,
         badge: true,
         sound: true,
-      );
+      ) ??
+          false;
+      return granted;
     }
+    return true;
   }
 
   NotificationDetails _buildNotificationDetails({
@@ -133,16 +144,20 @@ class AdhanNotificationService {
     bool ongoing = false,
   }) async {
     await init();
-    await _plugin.show(
-      id,
-      'حان الآن موعد أذان $prayerName',
-      body ?? 'حيّ على الصلاة، حيّ على الفلاح',
-      _buildNotificationDetails(ongoing: ongoing),
-      payload: 'prayer_$id',
-    );
+    try {
+      await _plugin.show(
+        id,
+        'حان الآن موعد أذان $prayerName',
+        body ?? 'حيّ على الصلاة، حيّ على الفلاح',
+        _buildNotificationDetails(ongoing: ongoing),
+        payload: 'prayer_$id',
+      );
+    } catch (e) {
+      debugPrint('Adhan showAdhanNow error: $e');
+    }
   }
 
-  Future<void> scheduleAdhan({
+  Future<bool> scheduleAdhan({
     required int id,
     required String prayerName,
     required DateTime scheduledDateTime,
@@ -151,24 +166,73 @@ class AdhanNotificationService {
   }) async {
     await init();
 
-    final tz.TZDateTime tzTime = tz.TZDateTime.from(
-      scheduledDateTime,
+    final now = tz.TZDateTime.now(tz.local);
+    final tz.TZDateTime tzTime = tz.TZDateTime(
       tz.local,
+      scheduledDateTime.year,
+      scheduledDateTime.month,
+      scheduledDateTime.day,
+      scheduledDateTime.hour,
+      scheduledDateTime.minute,
+      scheduledDateTime.second,
     );
 
-    if (tzTime.isBefore(tz.TZDateTime.now(tz.local))) return;
+    if (!tzTime.isAfter(now)) {
+      debugPrint(
+        'Adhan skipped ($prayerName): scheduled $tzTime is not after now $now',
+      );
+      return false;
+    }
 
-    await _plugin.zonedSchedule(
-      id,
-      'حان الآن موعد أذان $prayerName',
-      body ?? 'حيّ على الصلاة، حيّ على الفلاح',
-      tzTime,
-      _buildNotificationDetails(ongoing: ongoing),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-      UILocalNotificationDateInterpretation.absoluteTime,
-      payload: 'prayer_$id',
-    );
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        'حان الآن موعد أذان $prayerName',
+        body ?? 'حيّ على الصلاة، حيّ على الفلاح',
+        tzTime,
+        _buildNotificationDetails(ongoing: ongoing),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+        UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'prayer_$id',
+      );
+      debugPrint('Adhan scheduled ($prayerName) at $tzTime [id=$id]');
+      return true;
+    } catch (e) {
+      debugPrint('Adhan scheduleAdhan error ($prayerName): $e');
+      return false;
+    }
+  }
+
+  Future<void> syncPrayerAlerts({
+    required dynamic settingsBox,
+    required List prayers,
+    required Map<String, bool> alerts,
+  }) async {
+    for (final item in prayers) {
+      final name = item['name'] as String;
+      final dt = item['dateTime'] as DateTime;
+      final enabled = alerts[name] ?? false;
+      final id = name.hashCode.abs() % 100000;
+      await cancelAdhan(id);
+      if (enabled) {
+        await scheduleAdhan(
+          id: id,
+          prayerName: name,
+          scheduledDateTime: dt,
+        );
+      }
+    }
+    await pendingCount();
+  }
+
+  Future<int> pendingCount() async {
+    final pending = await _plugin.pendingNotificationRequests();
+    debugPrint('Pending notifications count: ${pending.length}');
+    for (final item in pending) {
+      debugPrint('Pending -> id=${item.id}, title=${item.title}');
+    }
+    return pending.length;
   }
 
   Future<void> cancelAdhan(int id) async {
