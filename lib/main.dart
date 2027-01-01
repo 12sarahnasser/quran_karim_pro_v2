@@ -6,7 +6,7 @@ import 'package:quran_karim_pro/features/prayer/prayer_qibla_hijri_screen.dart';
 import 'package:quran_karim_pro/features/quran/quran_juz_screen.dart';
 import 'package:quran_karim_pro/screens/hajj_umrah_guide_screen.dart';
 import 'package:quran_karim_pro/services/adhan_notification_service.dart';
-import 'package:quran_karim_pro/services/notification_service.dart';
+import 'package:quran_karim_pro/services/wird_service.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
 import 'adhkar_screen.dart';
@@ -22,10 +22,13 @@ Future<void> main() async {
   await Hive.openBox('wird_box');
   await Hive.openBox('settings_box');
 
+  // تحميل حالة الوِرد والختمة من Hive قبل تشغيل الواجهة
+  await WirdController.instance.load();
+
   tz.initializeTimeZones();
 
   // تهيئة خدمة الأذان والقناة الصوتية قبل تشغيل التطبيق
-  await AdhanNotificationService.init();
+  await AdhanNotificationService.instance.init();
 
   runApp(const ProviderScope(child: QuranKarimApp()));
 }
@@ -74,21 +77,29 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 1;
+  int? _targetMushafPage;
 
   void _openMushafAtPage(int page) {
     final safePage = page < 1 ? 1 : page;
     final box = Hive.box('wird_box');
     box.put('last_wird_page', safePage);
-    setState(() => _currentIndex = 0);
+    setState(() {
+      _targetMushafPage = safePage;
+      _currentIndex = 0;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      const MushafPrintedPageScreen(),
+      MushafPrintedPageScreen(
+        key: ValueKey('mushaf_${_targetMushafPage ?? 'default'}'),
+      ),
       WirdScreen(
         onOpenMushafPage: _openMushafAtPage,
-        onContinueReading: () => setState(() => _currentIndex = 0),
+        onContinueReading: () => _openMushafAtPage(
+          WirdController.instance.currentJuzInfo.startPage,
+        ),
       ),
       const AdhkarScreen(),
       const PrayerQiblaHijriScreen(),
