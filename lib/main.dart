@@ -6,9 +6,8 @@ import 'package:quran_karim_pro/features/prayer/prayer_qibla_hijri_screen.dart';
 import 'package:quran_karim_pro/features/quran/quran_juz_screen.dart';
 import 'package:quran_karim_pro/screens/hajj_umrah_guide_screen.dart';
 import 'package:quran_karim_pro/services/adhan_notification_service.dart';
-import 'package:quran_karim_pro/services/wird_service.dart';
 import 'package:timezone/data/latest.dart' as tz;
-
+import 'services/wird_screen.dart';
 import 'adhkar_screen.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/wird/wird_screen.dart';
