@@ -9,11 +9,11 @@ class AdhanNotificationService {
   static final AdhanNotificationService instance = AdhanNotificationService._();
 
   // غيّري الرقم (v3, v4...) كل ما تغيّري ملف الصوت عشان أندرويد يحدّث القناة
-  static const String _channelId = 'adhan_channel_v3';
+  static const String _channelId = 'adhan_channel_v4';
   static const String _channelName = 'إشعارات الأذان';
   static const String _channelDescription = 'تنبيهات مواقيت الصلاة والأذان';
-  static const String _androidSoundName = 'adhan_mishary';
-  static const String _iosSoundFile = 'adhan_mishary.caf';
+  static const String _androidSoundName = 'adhan_madinah';
+  static const String _iosSoundFile = 'adhan_madinah.caf';
 
   final FlutterLocalNotificationsPlugin _plugin =
   FlutterLocalNotificationsPlugin();
