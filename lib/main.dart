@@ -7,12 +7,15 @@ import 'package:quran_karim_pro/features/quran/quran_juz_screen.dart';
 import 'package:quran_karim_pro/screens/hajj_umrah_guide_screen.dart';
 import 'package:quran_karim_pro/services/adhan_notification_service.dart';
 import 'package:timezone/data/latest.dart' as tz;
-import 'services/wird_screen.dart';
+
 import 'adhkar_screen.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/wird/wird_screen.dart';
 import 'mushaf_printed_page_screen.dart' hide AdhkarScreen;
 import 'quran_recitations_screen.dart';
+import 'services/wird_screen.dart';
+
+final ValueNotifier<int?> targetMushafPageNotifier = ValueNotifier<int?>(null);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -76,29 +79,38 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 1;
-  int? _targetMushafPage;
+  int _navigationNonce = 0;
 
   void _openMushafAtPage(int page) {
     final safePage = page < 1 ? 1 : page;
     final box = Hive.box('wird_box');
     box.put('last_wird_page', safePage);
-    setState(() {
-      _targetMushafPage = safePage;
-      _currentIndex = 0;
-    });
+    _navigationNonce++;
+    targetMushafPageNotifier.value = safePage;
+    setState(() => _currentIndex = 0);
   }
 
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      MushafPrintedPageScreen(
-        key: ValueKey('mushaf_${_targetMushafPage ?? 'default'}'),
+      ValueListenableBuilder<int?>(
+        valueListenable: targetMushafPageNotifier,
+        builder: (context, targetPage, _) {
+          return MushafPrintedPageScreen(
+            key: ValueKey('mushaf_${targetPage ?? 'default'}_$_navigationNonce'),
+          );
+        },
       ),
-      WirdScreen(
-        onOpenMushafPage: _openMushafAtPage,
-        onContinueReading: () => _openMushafAtPage(
-          WirdController.instance.currentJuzInfo.startPage,
-        ),
+      ListenableBuilder(
+        listenable: WirdController.instance,
+        builder: (context, _) {
+          return WirdScreen(
+            onOpenMushafPage: _openMushafAtPage,
+            onContinueReading: () => _openMushafAtPage(
+              WirdController.instance.currentJuzInfo.startPage,
+            ),
+          );
+        },
       ),
       const AdhkarScreen(),
       const PrayerQiblaHijriScreen(),

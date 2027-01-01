@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -275,21 +276,84 @@ class _MushafPrintedPageScreenState extends State<MushafPrintedPageScreen> {
   late final PageController _controller;
   late int _currentPage;
   Box<dynamic>? _box;
+  StreamSubscription<BoxEvent>? _wirdPageSub;
 
   bool _loading = true;
   String? _error;
   List<QuranPageAyah> _ayahs = const <QuranPageAyah>[];
 
+  int? _readSavedWirdPage() {
+    if (!Hive.isBoxOpen('wird_box')) return null;
+    final raw = Hive.box('wird_box').get('last_wird_page');
+    final page = raw is int ? raw : int.tryParse('$raw');
+    if (page == null || page < 1) return null;
+    return page.clamp(1, totalPages);
+  }
+
+  void _jumpToPage(int page, {bool reload = true}) {
+    final safePage = page.clamp(1, totalPages);
+    final targetIndex = safePage - 1;
+    final pageChanged = safePage != _currentPage;
+
+    if (pageChanged) {
+      setState(() => _currentPage = safePage);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_controller.hasClients &&
+          _controller.page?.round() != targetIndex) {
+        _controller.jumpToPage(targetIndex);
+      }
+    });
+
+    if (reload) {
+      _loadPage(safePage);
+    }
+  }
+
+  void _listenToWirdBox() {
+    if (!Hive.isBoxOpen('wird_box')) return;
+    final wirdBox = Hive.box('wird_box');
+    _wirdPageSub = wirdBox.watch(key: 'last_wird_page').listen((event) {
+      if (!mounted || event.deleted) return;
+      final raw = event.value;
+      final page = raw is int ? raw : int.tryParse('$raw');
+      if (page != null && page >= 1) {
+        _jumpToPage(page);
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
-    _currentPage = widget.initialPage.clamp(1, totalPages);
+    final savedWirdPage = _readSavedWirdPage();
+    _currentPage = widget.initialPage > 1
+        ? widget.initialPage.clamp(1, totalPages)
+        : (savedWirdPage ?? widget.initialPage.clamp(1, totalPages));
     _controller = PageController(initialPage: _currentPage - 1);
+    _listenToWirdBox();
     _init();
   }
 
   @override
+  void didUpdateWidget(covariant MushafPrintedPageScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final savedWirdPage = _readSavedWirdPage();
+    final desiredPage = widget.initialPage > 1
+        ? widget.initialPage.clamp(1, totalPages)
+        : (savedWirdPage ?? _currentPage);
+
+    if (widget.initialPage != oldWidget.initialPage &&
+        desiredPage != _currentPage) {
+      _jumpToPage(desiredPage);
+    }
+  }
+
+  @override
   void dispose() {
+    _wirdPageSub?.cancel();
     _controller.dispose();
     super.dispose();
   }
